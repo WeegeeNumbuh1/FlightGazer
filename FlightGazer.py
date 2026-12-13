@@ -39,7 +39,7 @@ import time
 START_TIME: float = time.monotonic()
 import datetime
 STARTED_DATE: datetime = datetime.datetime.now()
-VERSION: str = 'v.11.10.2 --- 2026-11-11'
+VERSION: str = 'v.11.10.3 --- 2026-12-12'
 import os
 import argparse
 import sys
@@ -1420,9 +1420,7 @@ def strip_accents(s: str, skip_fallback: bool = False) -> str:
     https://stackoverflow.com/a/518232 """
     s = ''.join(c for c in unicodedata.normalize('NFD', s)
                     if unicodedata.category(c) != 'Mn')
-    if skip_fallback:
-        return s
-    if s.isascii():
+    if skip_fallback or s.isascii():
         return s
     else:
         return ''.join([s_ if s_.isascii() else "_" for s_ in s])
@@ -4409,6 +4407,7 @@ class AirplaneParser:
         """ Internal dictionary that tracks planes in the area and assigns a set duration of focus time.
         Each key is the hex ID and each value is a list with index 0 being the current tracking duration
         and index 1 being the TTL value. Ex: `{'a00002': [67, 98], 'abcdef': [24, 42], ...}` """
+        self._override_time: int = 0
         self.run_loop()
 
     def plane_selector(self, message):
@@ -4435,6 +4434,7 @@ class AirplaneParser:
         high_priority_dome: float = 0.4 * distance_multiplier
         override_init: bool = selection_override
         range_buffer = RANGE #- (0.01 * distance_multiplier)
+        override_time_limit = 180 // LOOP_INTERVAL # 3 minutes
 
         def select() -> str:
             """ Our main plane selection algorithm. """
@@ -4555,8 +4555,10 @@ class AirplaneParser:
                     if (
                         0 < entry['SlantRange'] <= high_priority_dome
                         and entry['Altitude'] != 0
+                        and self._override_time <= override_time_limit
                     ): # there is a plane inside this dome
                         override_plane = True # no need for an else statement, `override_plane` is reset to False every loop
+                        self._override_time += 1
                     if entry['ID'] == FOLLOW_THIS_AIRCRAFT:
                         follow_flag = True
                         if FOLLOW_THIS_AIRCRAFT and not FOLLOW_THIS_AIRCRAFT_SPOTTED:
@@ -4757,6 +4759,7 @@ class AirplaneParser:
                     focus_plane_stats.clear()
                     focus_plane_infocus = 0
                     focus_plane_TTL = 0
+                    self._override_time = 0
                     focus_plane_ids_scratch.clear()
                     focus_plane_ids_discard.clear()
                     selection_override = False
@@ -5232,7 +5235,6 @@ class APIFetcher:
                             div.append(f"now to its intended destination {diversion_info.get('dest', '')}")
                     main_logger.info("".join(div))
 
-        api_results_waiting = False
         # special case when the API returns a coordinate instead of an airport
         # format is: "L 000.00000 000.00000" (no leading zeros, ordered latitude longitude)
         if origin is not None and origin.startswith("L "):
@@ -5268,6 +5270,7 @@ class APIFetcher:
 
         estimated_api_cost = API_COST_PER_CALL * (api_hits[0] + api_hits[2])
         focus_plane_api_results.append(api_results)
+        api_results_waiting = False
 
         if API_cache_present and API_status == 0 and not is_diverted:
             api_cache.append(api_results)
@@ -6727,7 +6730,7 @@ class synchronizer():
                     self.json_age_data.clear()
                     self._drift_corrections.clear()
                     self.avg_correction = 0.
-            
+
             if triggered and len(self.json_age_data) > 20: # lock out the adjustment for these many samples
                 main_logger.debug(f"Detected need to change target {reason_text}:")
                 main_logger.debug("Min | Max (old bounds / new bounds / detected at this loop): "
@@ -6815,7 +6818,7 @@ class synchronizer():
                                   f"({abs(self.age_target - self.min_json_age):.3f} from minimum)")
                 main_logger.debug("****************************************************************")
                 if abs(determined_time_offset) > 5:
-                    main_logger.warning(f"The system clocks between FlightGazer and the {dump1090} system need to be synced. "
+                    main_logger.warning(f"The system clocks between FlightGazer and the remote {dump1090} system need to be synced. "
                                         f"A time difference of {determined_time_offset:.3f} seconds was detected between these two.")
                 self.time_difference = dump1090_json_age[0] - self.age_target
                 self.phase_stage += 1

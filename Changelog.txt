@@ -5,6 +5,12 @@ v.V.R.U - Release date
   | `--- Release
   `----- Version
 
+v.11.10.3 - 2026-12-12
+    - Minor API result lookup optimizations
+    - High priority aircraft override is now limited to three minutes, after which the normal
+      aircraft selection algorithm resumes
+    - Operators database update
+
 v.11.10.2 - 2026-11-11
     - Wow, the second-year anniversary of this project hitting v.1.0.0
         - This release will mark 66 updates since last year (v.9.4.0)

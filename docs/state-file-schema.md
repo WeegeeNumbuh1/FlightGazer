@@ -159,7 +159,7 @@ An array of nested objects which represents current data for each aircraft consi
 | `Elevation` | Calculated elevation angle of the aircraft from the site in degrees | float | 34.257 |
 | `SlantRange` | Direct line-of-sight distance from the site in selected units | float | 1.47882 |
 | `Operator` | Airline operator based on data from the Federal Aviation Administration, Directive No. JO 7340.2, Chapter 3, Section 3, or null if unknown | str, null | "REPUBLIC AIRLINES, INC. (INDIANAPOLIS, IN)" |
-| `Telephony` | Operator's telephony based on data from Federal Aviation Administration, Directive No. JO 7340.2, Chapter 3, Section 3; null if unknown | str, null | "BRICKYARD" |
+| `Telephony` | Operator's telephonic callsign based on data from Federal Aviation Administration, Directive No. JO 7340.2, Chapter 3, Section 3; null if unknown | str, null | "BRICKYARD" |
 | `OperatorAKA` | More commonly known operator name; null if unknown | str, null | "Republic Airways" |
 | `Owner` | Registered owner of the aircraft, if available | str, null | "TVPX AIRCRAFT SOLUTIONS INC TRUSTEE" |
 | `ICAOType` | ICAO type code for the aircraft model, or "None" | str | "A320" |
@@ -210,7 +210,7 @@ Represents API-related information from FlightAware.
 | `api_cost_limit_reached` | Whether the configured API cost limit was reached today | bool | false |
 | `api_daily_limit_reached` | Whether the configured daily API call limit was reached today | bool | false |
 | `api_schedule_triggered` | Whether the API schedule has currently disabled calls | bool | false |
-| `last_api_response_time_ms` | Last API call round-trip time (milliseconds). If the last API result is served by the persistent cache, refer to `api_cache_stats.last_response_time.ms` instead | float | 1260.5 |
+| `last_api_response_time_ms` | Last API call round-trip time (milliseconds). If the last API result is served by the persistent cache, refer to `api_cache_stats.last_response_time_ms` instead | float | 1260.5 |
 | `last_api_result` | The last API result; null if the API hasn't been used | object, null | (see `last_api_result` subkey below) |
 | `api_cache_stats` | Array of performance statistics for the API cache, null if the `API_PERSISTENT_CACHE` setting is disabled | array, null | (see `api_cache_stats` subkey below) |
 
