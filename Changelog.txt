@@ -5,6 +5,10 @@ v.V.R.U - Release date
   | `--- Release
   `----- Version
 
+v.11.10.4 - 2026-12-28
+    - Minor log message improvements when using the weather API
+    - Update ISO codes lookup table
+
 v.11.10.3 - 2026-12-12
     - Minor API result lookup optimizations
     - High priority aircraft override is now limited to three minutes, after which the normal

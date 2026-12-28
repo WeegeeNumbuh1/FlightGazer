@@ -15,7 +15,7 @@ This is a personal/hobbyist project that was heavily inspired by [Colin Waddell'
 Uses the [tar1090 database](https://github.com/wiedehopf/tar1090-db) for aircraft type and owner along with an [internal database](https://github.com/WeegeeNumbuh1/FlightGazer-airlines-db) for airline lookup by callsign.<br>
 Uses the FlightAware API to get an aircraft's departure and destination airports.
 
-Designed primarily to run on a Raspberry Pi and Raspberry Pi OS, but can run on other setups (your mileage may vary).
+Designed primarily to run on a Raspberry Pi but can run on other setups (your mileage may vary).
 
 >[!NOTE]
 > Fun fact: this is also the [author](https://github.com/WeegeeNumbuh1)'s second-only Python project.<br>

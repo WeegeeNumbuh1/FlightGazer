@@ -39,7 +39,7 @@ import time
 START_TIME: float = time.monotonic()
 import datetime
 STARTED_DATE: datetime = datetime.datetime.now()
-VERSION: str = 'v.11.10.3 --- 2026-12-12'
+VERSION: str = 'v.11.10.4 --- 2026-12-28'
 import os
 import argparse
 import sys
@@ -4408,6 +4408,9 @@ class AirplaneParser:
         Each key is the hex ID and each value is a list with index 0 being the current tracking duration
         and index 1 being the TTL value. Ex: `{'a00002': [67, 98], 'abcdef': [24, 42], ...}` """
         self._override_time: int = 0
+        self._override_time_limit: float = 180 // LOOP_INTERVAL # 3 minutes
+        self._high_priority_dome: float = 0.4 * distance_multiplier
+        self._range_buffer = RANGE #- (0.01 * distance_multiplier)
         self.run_loop()
 
     def plane_selector(self, message):
@@ -4431,10 +4434,7 @@ class AirplaneParser:
         """ True when we skip the normal selection process """
         follow_flag: bool = False
         """ Internal flag to indicate a plane is within the `high_priority_dome` """
-        high_priority_dome: float = 0.4 * distance_multiplier
         override_init: bool = selection_override
-        range_buffer = RANGE #- (0.01 * distance_multiplier)
-        override_time_limit = 180 // LOOP_INTERVAL # 3 minutes
 
         def select() -> str:
             """ Our main plane selection algorithm. """
@@ -4505,7 +4505,7 @@ class AirplaneParser:
             focus_plane_ids_discard.add(focus_plane_i) # add previously assigned focus plane to scratchpad of planes to ignore
             for entry in relevant_planes_local_copy:
                 # for distressed aircraft or the FOLLOW_THIS_AIRCRAFT, this tends to discard them first
-                if entry['FutureDistance'] and entry['FutureDistance'] > range_buffer:
+                if entry['FutureDistance'] and entry['FutureDistance'] > self._range_buffer:
                     focus_plane_ids_discard.add(entry['ID'])
                     if not (entry['Distressed'] or entry['ID'] == FOLLOW_THIS_AIRCRAFT):
                         main_logger.debug(
@@ -4553,9 +4553,9 @@ class AirplaneParser:
                     get_plane_list.append(entry['ID']) # current planes in this loop
                     focus_plane_ids_scratch.add(entry['ID']) # add the above to the global set (rebuilds each loop)
                     if (
-                        0 < entry['SlantRange'] <= high_priority_dome
+                        0 < entry['SlantRange'] <= self._high_priority_dome
                         and entry['Altitude'] != 0
-                        and self._override_time <= override_time_limit
+                        and self._override_time <= self._override_time_limit
                     ): # there is a plane inside this dome
                         override_plane = True # no need for an else statement, `override_plane` is reset to False every loop
                         self._override_time += 1
@@ -4621,7 +4621,7 @@ class AirplaneParser:
                     # The result is still shown in the Interactive display, however.
                     for entry in relevant_planes_local_copy:
                         # get the first plane that will for certain remain in the area
-                        if entry['FutureDistance'] and entry['FutureDistance'] < range_buffer:
+                        if entry['FutureDistance'] and entry['FutureDistance'] < self._range_buffer:
                             focus_plane = entry['ID']
                             update_ttl(focus_plane)
                             break
@@ -4697,7 +4697,7 @@ class AirplaneParser:
                                             f" \'{focus_plane_stats['Flight']}\' ({focus_plane})")
                             high_priority_events += 1
                     else:
-                        main_logger.debug("High-priority aircraft override event completed.")
+                        main_logger.debug(f"High-priority aircraft override event completed. {self._override_time} loops.")
 
                 # if this thread changed the focus plane, fire up the API fetcher
                 if focus_plane_i != focus_plane and focus_plane:
@@ -6724,7 +6724,7 @@ class synchronizer():
                 )
                 if self.avg_correction >= self.max_step - 0.0002:
                     main_logger.debug("Syncronizer stuck in a loop trying to reach an unachieveable setpoint!")
-                    main_logger.debug(f"Current age target: {self.age_target:.6f}s, avg corrector: {self.avg_correction:.6f}ms")
+                    main_logger.debug(f"Current age target: {self.age_target:.6f}s, avg corrector: {self.avg_correction:.6f}s")
                     adjust_target()
                     main_logger.debug(f"Updated setpoint to: {self.age_target:.6f}s")
                     self.json_age_data.clear()
@@ -7244,6 +7244,10 @@ class wx_API():
             'units': 'standard',
         }
         start = time.perf_counter()
+        cutoff_err_str = (
+            f"Encountered enough weather API errors ({failed_call_cutoff}). "
+            "Suppressing any further related messages."
+        )
         try:
             response = self._API_session.get(self.API_URL, headers=auth_header, params=params, timeout=5)
             end = time.perf_counter() - start
@@ -7263,15 +7267,17 @@ class wx_API():
                     raise requests.exceptions.HTTPError(
                         f"{response.status_code}: Rate limited."
                     ) from None
-            response.raise_for_status() # still do this to catch other errors
+                case _:
+                    raise requests.exceptions.HTTPError(
+                        f"{response.status_code}"
+                    ) from None
 
         except requests.exceptions.HTTPError as e:
             self.failed_calls += 1
             if self.failed_calls < failed_call_cutoff:
-                main_logger.warning(f"Weather API call failed. {e}")
+                main_logger.warning(f"Weather API call failed. Received non-200 HTTP status, {e}")
             elif self.failed_calls == failed_call_cutoff:
-                main_logger.error("Weather API has continually failed. "
-                                  "Please correct the underlying issue.")
+                main_logger.error(cutoff_err_str)
             invalidator()
             return False
         except requests.exceptions.ConnectionError as e:
@@ -7280,8 +7286,7 @@ class wx_API():
                 if self.failed_calls < failed_call_cutoff:
                     main_logger.warning("Weather API call failed due to a connection error.")
                 elif self.failed_calls == failed_call_cutoff:
-                    main_logger.error("Weather API has continually failed. "
-                                      "Please correct the underlying issue.")
+                    main_logger.error(cutoff_err_str)
             else:
                 main_logger.warning(f"Weather API call failed due to a connection error. {e}")
             invalidator()
@@ -7292,8 +7297,7 @@ class wx_API():
                 if self.failed_calls < failed_call_cutoff:
                     main_logger.warning("Weather API call failed due to a connection timeout.")
                 elif self.failed_calls == failed_call_cutoff:
-                    main_logger.error("Weather API has continually failed. "
-                                      "Please correct the underlying issue.")
+                    main_logger.error(cutoff_err_str)
             else:
                 main_logger.warning(f"Weather API call failed due to a connection timeout. {e}")
             invalidator()
@@ -7303,8 +7307,7 @@ class wx_API():
             if self.failed_calls < failed_call_cutoff:
                 main_logger.exception(f"Weather API call failed.")
             elif self.failed_calls == failed_call_cutoff:
-                main_logger.error("Weather API has continually failed. "
-                                  "Please correct the underlying issue.")
+                main_logger.error(cutoff_err_str)
             invalidator()
             return False
         else:

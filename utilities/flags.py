@@ -3,9 +3,9 @@ Retreives relevant ICAO country code based on supplied ICAO.
 Modified from https://github.com/wiedehopf/tar1090/blob/master/html/flags.js by WeegeeNumbuh1
 Mostly generated from the assignment table in the appendix to Chapter 9 of
 Annex 10 Vol III, Second Edition, July 2007 (with amendments through 92, 2024-11-28)
-Matches this commit: https://github.com/wiedehopf/tar1090/commit/28d21edcf86182eb066b569af916feb4085656ac
-Previously: 38cfa15353f9dcbee4ed1433f6873fe2a4356997
-Last update: November 2025
+Matches this commit: https://github.com/wiedehopf/tar1090/commit/dfe4a8def98531b519279e29f910e4ca4df47d16
+Previously: 28d21edcf86182eb066b569af916feb4085656ac
+Last update: December 2026
 """
 from functools import lru_cache
 
@@ -95,15 +95,24 @@ ICAO_Ranges = [
     # UK territories are officially part of the UK range
     # add extra entries that are above the UK and take precedence
     {"start": 0x400000, "end": 0x4001BF, "country": "Bermuda", "country_code": "bm"},
-    {"start": 0x4001C0, "end": 0x4001FF, "country": "Cayman Islands", "country_code": "ky"},
+    {"start": 0x4001C0, "end": 0x4002D8, "country": "Cayman Islands", "country_code": "ky"},
     {"start": 0x400300, "end": 0x4003FF, "country": "Turks and Caicos Islands", "country_code": "tc"},
+    {"start": 0x42400A, "end": 0x424131, "country": "Bermuda", "country_code": "bm"},
     {"start": 0x424135, "end": 0x4241F2, "country": "Cayman Islands", "country_code": "ky"},
+    {"start": 0x4241F4, "end": 0x4241FF, "country": "Falkland Islands", "country_code": "fk"},
+    {"start": 0x424526, "end": 0x424533, "country": "Anguilla", "country_code": "ai"},
+    {"start": 0x4245B9, "end": 0x4245BB, "country": "Montserrat", "country_code": "ms"},
+    {"start": 0x4245C4, "end": 0x4245EB, "country": "Cayman Islands", "country_code": "ky"},
+    {"start": 0x4245ED, "end": 0x4245F1, "country": "British Virgin Islands", "country_code": "vg"},
     {"start": 0x424200, "end": 0x4246FF, "country": "Bermuda", "country_code": "bm"},
-    {"start": 0x424700, "end": 0x424899, "country": "Cayman Islands", "country_code": "ky"},
-    {"start": 0x424B00, "end": 0x424BFF, "country": "Isle of Man", "country_code": "im"},
+    {"start": 0x424700, "end": 0x4248D6, "country": "Cayman Islands", "country_code": "ky"},
+    {"start": 0x4248D9, "end": 0x424A04, "country": "Bermuda", "country_code": "bm"},
+    {"start": 0x424B00, "end": 0x424CE9, "country": "Isle of Man", "country_code": "im"},
     {"start": 0x43BE00, "end": 0x43BEFF, "country": "Bermuda", "country_code": "bm"},
     {"start": 0x43E700, "end": 0x43EAFD, "country": "Isle of Man", "country_code": "im"},
-    {"start": 0x43EAFE, "end": 0x43EEFF, "country": "Guernsey", "country_code": "gg"},
+    {"start": 0x43EAFE, "end": 0x43F184, "country": "Guernsey", "country_code": "gg"},
+    {"start": 0x43F2CE, "end": 0x43F2D7, "country": "Jersey", "country_code": "je"},
+    {"start": 0x43F6B6, "end": 0x43F893, "country": "Guernsey","country_code": "gg"},
     # catch all United Kingdom for the even more obscure stuff
     {"start": 0x400000, "end": 0x43FFFF, "country": "United Kingdom", "country_code": "gb"},
     {"start": 0x440000, "end": 0x447FFF, "country": "Austria", "country_code": "at"},
@@ -193,7 +202,7 @@ ICAO_Ranges = [
     {"start": 0x899000, "end": 0x8997FF, "country": "Taiwan", "country_code": "tw"},
     {"start": 0x8A0000, "end": 0x8A7FFF, "country": "Indonesia", "country_code": "id"},
     {"start": 0x900000, "end": 0x9007FF, "country": "Marshall Islands", "country_code": "mh"},
-    {"start": 0x901000, "end": 0x9017FF, "country": "Cook Islands", "country_code": "sk"},
+    {"start": 0x901000, "end": 0x9017FF, "country": "Cook Islands", "country_code": "ck"},
     {"start": 0x902000, "end": 0x9027FF, "country": "Samoa", "country_code": "ws"},
     {"start": 0xA00000, "end": 0xAFFFFF, "country": "United States", "country_code": "us"},
     {"start": 0xC00000, "end": 0xC3FFFF, "country": "Canada", "country_code": "ca"},
